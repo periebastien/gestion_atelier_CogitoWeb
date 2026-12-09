@@ -258,7 +258,10 @@ function gacct_clubs_invoice_gap( $order, $prev = null ) {
 			continue; // Port du retour groupé.
 		}
 		$n++;
-		$montant += (float) $item->get_total() + (float) $item->get_total_tax();
+		// TVA exacte de la ligne : get_total_tax() est arrondie aux décimales
+		// de la boutique (0 en prod), ce qui fausse la somme ligne à ligne.
+		$taxes    = $item->get_taxes();
+		$montant += (float) $item->get_total() + array_sum( array_map( 'floatval', (array) ( $taxes['total'] ?? array() ) ) );
 	}
 
 	$attendu = round( array_sum( wp_list_pluck( $prev['lines'], 'ttc' ) ), 2 );
