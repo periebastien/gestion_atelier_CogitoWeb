@@ -136,20 +136,40 @@ function gacct_clubs_create_invoice( array $lot, array $args = array() ) {
 
 	// Le nom passe par les arguments d'add_product : un set_name() après coup
 	// est écrasé à l'enregistrement de la commande (vu en test le 03/10/2026).
+	// TOUTES les lignes des dossiers sont recopiées, y compris les lignes libres
+	// saisies à l'atelier (remises, prestations hors catalogue), qui n'ont pas de
+	// produit. Jusqu'au 09/12/2026 elles étaient sautées en silence : la commande
+	// d'AVOLDA (3120) affichait 4 241 € au lieu de 881 €. Une ligne impossible à
+	// recopier annule désormais toute la création.
 	$item_meta = array();
 	foreach ( $prev['lines'] as $l ) {
-		$product = wc_get_product( $l['product_id'] );
-		if ( ! $product ) {
-			continue;
+		$name    = sprintf( '%1$s · %2$s%3$s', $l['name'], $l['pilote'], $l['materiel'] ? ' · ' . $l['materiel'] : '' );
+		$product = $l['product_id'] ? wc_get_product( $l['product_id'] ) : null;
+		$item_id = 0;
+		if ( $product ) {
+			$item_id = $order->add_product( $product, $l['qty'], array(
+				'name'     => $name,
+				'subtotal' => $l['ht'],
+				'total'    => $l['ht'],
+			) );
+		} else {
+			$item = new WC_Order_Item_Product();
+			$item->set_name( $name );
+			$item->set_quantity( $l['qty'] );
+			$item->set_tax_class( '' );
+			$item->set_subtotal( $l['ht'] );
+			$item->set_total( $l['ht'] );
+			$item->set_order_id( $order->get_id() );
+			$item_id = $item->save();
+			if ( $item_id ) {
+				$order->add_item( $item );
+			}
 		}
-		$item_id = $order->add_product( $product, $l['qty'], array(
-			'name'     => sprintf( '%1$s · %2$s%3$s', $l['name'], $l['pilote'], $l['materiel'] ? ' · ' . $l['materiel'] : '' ),
-			'subtotal' => $l['ht'],
-			'total'    => $l['ht'],
-		) );
-		if ( $item_id ) {
-			$item_meta[ $item_id ] = array( '_gacct_club_member_order' => $l['order_id'], '_gacct_club_remise' => $l['remise'] ? '1' : '0' );
+		if ( ! $item_id ) {
+			$order->delete( true );
+			return new WP_Error( 'line', sprintf( 'Ligne impossible à recopier (%1$s, %2$s) : commande à régler non créée.', $l['name'], $l['pilote'] ) );
 		}
+		$item_meta[ $item_id ] = array( '_gacct_club_member_order' => $l['order_id'], '_gacct_club_remise' => $l['remise'] ? '1' : '0' );
 	}
 
 	$port = isset( $args['port_product_id'] ) ? absint( $args['port_product_id'] ) : 0;
@@ -190,13 +210,127 @@ function gacct_clubs_create_invoice( array $lot, array $args = array() ) {
 		}
 	}
 
+	// Garde-fou : la commande créée doit reprendre exactement les dossiers.
+	$ecart = gacct_clubs_invoice_gap( wc_get_order( $order->get_id() ), $prev );
+	if ( $ecart ) {
+		$order->delete( true );
+		return new WP_Error( 'gap', $ecart . ' Commande à régler non créée, rien n’a été envoyé.' );
+	}
+
 	gacct_clubs_update_lot( (int) $lot['id'], array( 'facture_order_id' => $order->get_id(), 'statut' => 'facture' ) );
 
+	$order = wc_get_order( $order->get_id() ); // Relu : métas de lignes à jour.
 	if ( ! empty( $args['notify'] ) ) {
 		gacct_clubs_send_invoice_email( gacct_clubs_get_lot( (int) $lot['id'] ), $order );
 	}
 
 	return $order;
+}
+
+/**
+ * Écart entre une commande à régler et les dossiers des pilotes ('' si aucun).
+ *
+ * Compare les lignes « pilote » de la commande (meta _gacct_club_member_order)
+ * à ce que portent les dossiers au moment de l'appel : même nombre de lignes et
+ * même montant TTC, avant remise club et port. Sert de garde-fou à la création
+ * et d'alerte dans la console si un dossier change après coup.
+ *
+ * @param WC_Order|false $order
+ * @param array|null     $prev  Aperçu déjà calculé (sinon recalculé).
+ * @return string
+ */
+function gacct_clubs_invoice_gap( $order, $prev = null ) {
+	if ( ! $order instanceof WC_Order ) {
+		return 'Commande à régler introuvable.';
+	}
+	if ( null === $prev ) {
+		$lot = gacct_clubs_get_lot( gacct_clubs_invoice_lot_id( $order ) );
+		if ( ! $lot ) {
+			return '';
+		}
+		$prev = gacct_clubs_invoice_preview( $lot );
+	}
+
+	$n       = 0;
+	$montant = 0.0;
+	foreach ( $order->get_items( 'line_item' ) as $item ) {
+		if ( '' === (string) $item->get_meta( '_gacct_club_member_order' ) ) {
+			continue; // Port du retour groupé.
+		}
+		$n++;
+		$montant += (float) $item->get_total() + (float) $item->get_total_tax();
+	}
+
+	$attendu = round( array_sum( wp_list_pluck( $prev['lines'], 'ttc' ) ), 2 );
+	$nb      = count( $prev['lines'] );
+	// Tolérance : arrondis HT/TTC ligne à ligne, jamais une ligne entière.
+	$tol = max( 0.5, 0.01 * $nb );
+
+	if ( $n === $nb && abs( $montant - $attendu ) <= $tol ) {
+		return '';
+	}
+
+	$eur = static function ( $v ) {
+		return html_entity_decode( wp_strip_all_tags( wc_price( $v ) ), ENT_QUOTES, 'UTF-8' );
+	};
+	return sprintf(
+		'La commande à régler ne correspond pas aux dossiers des pilotes : %1$d ligne(s) pour %2$s, alors que les dossiers en portent %3$d pour %4$s (avant remise club et port).',
+		$n,
+		$eur( $montant ),
+		$nb,
+		$eur( $attendu )
+	);
+}
+
+/**
+ * Annule une commande à régler NON réglée pour la refaire d'après les dossiers
+ * (le lot repasse en « Planifiée », le formulaire de création réapparaît).
+ *
+ * @return WC_Order|WP_Error
+ */
+function gacct_clubs_cancel_invoice( array $lot ) {
+	$order = (int) $lot['facture_order_id'] ? wc_get_order( (int) $lot['facture_order_id'] ) : null;
+	if ( ! $order ) {
+		return new WP_Error( 'none', 'Aucune commande à régler pour ce lot.' );
+	}
+	if ( $order->is_paid() ) {
+		return new WP_Error( 'paid', 'Cette commande est déjà réglée : elle ne peut plus être refaite.' );
+	}
+	$order->update_status( 'cancelled', 'Commande à régler annulée pour être refaite d’après les dossiers des pilotes.' );
+	gacct_clubs_update_lot( (int) $lot['id'], array( 'facture_order_id' => 0, 'statut' => 'planifie' ) );
+	return $order;
+}
+
+/* ------------------------------ solde affiché des dossiers des pilotes --- */
+
+/**
+ * Le dossier d'un pilote de club n'est jamais soldé par le pilote, mais la
+ * console et les écrans lisent le « solde restant » posé par le plugin
+ * d'acompte à l'inscription. Sans recalage, une remise ajoutée à l'atelier ne
+ * s'y voyait pas (AR-2026-2959 : 230 € affichés au lieu de 0 €, 09/12/2026).
+ * Recalé à chaque enregistrement de la commande, avec l'API du plugin
+ * d'acompte (aucun calcul maison).
+ */
+add_action( 'woocommerce_after_order_object_save', 'gacct_clubs_sync_member_balance', 20 );
+
+function gacct_clubs_sync_member_balance( $order ) {
+	static $busy = false;
+	if ( $busy || ! $order instanceof WC_Order || ! gacct_clubs_order_lot_id( $order ) || ! class_exists( 'Kojito_Acompte_Produit' ) ) {
+		return;
+	}
+	if ( '' === (string) $order->get_meta( '_kojito_solde_restant' ) || 'solde_paye' === $order->get_meta( '_kojito_phase_paiement' ) ) {
+		return;
+	}
+	$total = (float) Kojito_Acompte_Produit::get_total_initial( $order );
+	$solde = max( 0, round( $total - (float) $order->get_meta( '_kojito_acompte_paye' ), wc_get_price_decimals() ) );
+	if ( abs( $total - (float) $order->get_meta( '_kojito_total_initial' ) ) < 0.005 && abs( $solde - (float) $order->get_meta( '_kojito_solde_restant' ) ) < 0.005 ) {
+		return;
+	}
+	$busy = true;
+	$order->update_meta_data( '_kojito_total_initial', $total );
+	$order->update_meta_data( '_kojito_solde_restant', $solde );
+	$order->save_meta_data();
+	$busy = false;
 }
 
 function gacct_clubs_invoice_lines_html( WC_Order $order ) {

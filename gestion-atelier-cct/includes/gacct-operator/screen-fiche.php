@@ -894,10 +894,14 @@ function gacct_op_render_fiche_screen( $revision_id ) {
 		}
 
 		$solde = $order->get_meta( '_kojito_solde_restant' );
+		// Solde pris en charge par un tiers (commande groupée d'un club) : le
+		// pilote ne paie rien, pas de lien de paiement (Régis, 09/12/2026).
+		$tiers = function_exists( 'gacct_order_skip_automation' ) && gacct_order_skip_automation( $order, 'balance_request' );
 		if ( '' !== $solde && null !== $solde ) {
-			echo '<div><dt>' . esc_html__( 'Solde restant', 'gestion-atelier-cct' ) . '</dt><dd>' . wp_kses_post( wc_price( (float) $solde, array( 'currency' => $order->get_currency() ) ) );
+			$label = $tiers ? __( 'Montant après remises (réglé par le club)', 'gestion-atelier-cct' ) : __( 'Solde restant', 'gestion-atelier-cct' );
+			echo '<div><dt>' . esc_html( $label ) . '</dt><dd>' . wp_kses_post( wc_price( (float) $solde, array( 'currency' => $order->get_currency() ) ) );
 			// Solde réglé (meta à 0) : plus de lien de paiement à proposer.
-			if ( (float) $solde > 0 ) {
+			if ( (float) $solde > 0 && ! $tiers ) {
 				echo '<br><a href="' . esc_url( $order->get_checkout_payment_url() ) . '" target="_blank" rel="noopener">' . esc_html__( 'Lien de paiement du solde', 'gestion-atelier-cct' ) . '</a>';
 			}
 			echo '</dd></div>';

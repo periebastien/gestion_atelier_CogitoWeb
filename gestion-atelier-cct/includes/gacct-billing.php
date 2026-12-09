@@ -208,6 +208,15 @@ function gacct_billing_guard( $revision_id ) {
  * que l'entrée en 6 (GACCT_Plugin::advance_revision_state()).
  */
 function gacct_billing_refresh_balance( $order, $revision_id ) {
+	// Solde pris en charge par un tiers (commande groupée d'un club) : le pilote
+	// ne règle jamais de solde, c'est la commande du tiers qui porte le montant.
+	// Sans cette garde, une ligne ajoutée en état 6 préparait un solde sur la
+	// commande du pilote, compté une 2e fois au règlement du club (09/12/2026).
+	if ( function_exists( 'gacct_order_skip_automation' ) && gacct_order_skip_automation( $order, 'balance_request' ) ) {
+		$order->save(); // Recalage du montant affiché par le module tiers.
+		return;
+	}
+
 	do_action( 'kojito_declencher_paiement_solde', $order->get_id() );
 
 	// La commande a été modifiée par l'action : relecture.

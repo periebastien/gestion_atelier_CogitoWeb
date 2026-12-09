@@ -409,8 +409,16 @@ function gacct_clubs_invoice_box( array $lot, array $members ) {
 		$h  = '<p>Commande <a href="' . esc_url( $order->get_edit_order_url() ) . '"><strong>' . esc_html( $order->get_order_number() ) . '</strong></a> : ' . wp_kses_post( wc_price( $order->get_total() ) ) . ' · ' . esc_html( wc_get_order_status_name( $order->get_status() ) ) . '</p>';
 		$h .= '<p><code style="word-break:break-all">' . esc_html( $order->get_checkout_payment_url() ) . '</code></p>';
 		if ( ! $order->is_paid() ) {
-			$h .= gacct_clubs_post_form_open( 'gacct_clubs_invoice_resend', $id ) . '<p><button type="submit" class="button">Renvoyer la commande à régler au responsable</button></p></form>';
+			$ecart = gacct_clubs_invoice_gap( $order );
+			if ( $ecart ) {
+				$h .= '<div class="notice notice-error inline"><p><strong>' . esc_html( $ecart ) . '</strong> Un dossier a changé depuis la création (ligne ajoutée ou retirée). Ne pas l’envoyer en l’état : refaites-la avec le bouton ci-dessous.</p></div>';
+			} else {
+				$h .= gacct_clubs_post_form_open( 'gacct_clubs_invoice_resend', $id ) . '<p><button type="submit" class="button">Renvoyer la commande à régler au responsable</button></p></form>';
+			}
 			$h .= '<p class="description">Paiement par virement reçu ? Passez la commande en « En cours » dans WooCommerce : les rapports sont alors libérés et le lot peut repartir.</p>';
+			if ( current_user_can( 'manage_woocommerce' ) ) {
+				$h .= gacct_clubs_post_form_open( 'gacct_clubs_invoice_redo', $id ) . '<p><button type="submit" class="button' . ( $ecart ? ' button-primary' : '' ) . '">Annuler cette commande et la refaire</button> <span class="description">elle est annulée (rien n’est envoyé au club), puis vous la recréez d’après les dossiers.</span></p></form>';
+			}
 		}
 		return $h;
 	}
@@ -606,9 +614,23 @@ add_action( 'admin_post_gacct_clubs_invoice', static function () {
 	gacct_clubs_back( $lot, sprintf( 'Commande à régler %s créée%s.', $order->get_order_number(), empty( $_POST['notify'] ) ? '' : ' et envoyée au responsable' ) );
 } );
 
+add_action( 'admin_post_gacct_clubs_invoice_redo', static function () {
+	$lot   = gacct_clubs_action_guard( 'gacct_clubs_invoice_redo', 'manage_woocommerce' );
+	$order = gacct_clubs_cancel_invoice( $lot );
+	if ( is_wp_error( $order ) ) {
+		gacct_clubs_back( $lot, $order->get_error_message(), true );
+	}
+	gacct_clubs_back( $lot, sprintf( 'Commande à régler %s annulée. Vérifiez le détail ci-dessous puis recréez-la.', $order->get_order_number() ) );
+} );
+
 add_action( 'admin_post_gacct_clubs_invoice_resend', static function () {
 	$lot   = gacct_clubs_action_guard( 'gacct_clubs_invoice_resend' );
 	$order = wc_get_order( (int) $lot['facture_order_id'] );
+	// Jamais de renvoi d'une commande qui ne correspond plus aux dossiers.
+	$ecart = $order ? gacct_clubs_invoice_gap( $order ) : '';
+	if ( $ecart ) {
+		gacct_clubs_back( $lot, $ecart . ' Renvoi bloqué : refaites la commande.', true );
+	}
 	$ok    = $order ? gacct_clubs_send_invoice_email( $lot, $order ) : false;
 	gacct_clubs_back( $lot, $ok ? 'Commande à régler renvoyée.' : 'Envoi impossible.', ! $ok );
 } );
