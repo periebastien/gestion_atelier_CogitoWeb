@@ -199,6 +199,7 @@ function gacct_clubs_create_invoice( array $lot, array $args = array() ) {
 	}
 
 	$order->update_meta_data( GACCT_CLUBS_META_INVOICE, (int) $lot['id'] );
+	$order->update_meta_data( '_gacct_club_rate', $rate ); // Repris par le récapitulatif par pilote.
 	$order->calculate_totals();
 	$order->set_status( 'pending' );
 	$order->add_order_note( sprintf( 'Commande à régler de la commande groupée %1$s (%2$s) : %3$d prestations, %4$d voiles, remise %5$s %%.', $lot['code'], $lot['nom'], count( $prev['lines'] ), $prev['voiles'], $rate ) );

@@ -203,6 +203,7 @@ function gacct_clubs_render_lot_screen( array $lot ) {
 	// 4. Facture.
 	if ( in_array( $lot['statut'], array( 'planifie', 'facture', 'paye', 'expedie' ), true ) && $members ) {
 		echo gacct_clubs_postbox( 'Commande à régler', gacct_clubs_invoice_box( $lot, $members ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		echo gacct_clubs_postbox( 'Récapitulatif par pilote (à remettre au club)', gacct_clubs_recap_box( $lot ) ); // phpcs:ignore WordPress.Security.EscapeOutput
 	}
 
 	// 5. Retour.

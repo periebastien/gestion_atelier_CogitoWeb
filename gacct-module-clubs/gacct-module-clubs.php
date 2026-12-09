@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Gestion Atelier : commandes groupées des clubs
  * Description: Module complémentaire de Gestion Atelier. Un responsable de club demande une révision groupée, l'atelier réserve les jours et génère un code club, chaque pilote inscrit sa voile sans acompte avec le formulaire habituel, puis l'atelier facture le club en une seule commande et réexpédie le lot.
- * Version: 1.1.1
+ * Version: 1.2.0
  * Requires Plugins: gestion-atelier-cct
  * Author: CogitoWeb
  *
@@ -69,6 +69,7 @@ function gacct_clubs_boot() {
 	require_once GACCT_CLUBS_DIR . '/includes/member.php';
 	require_once GACCT_CLUBS_DIR . '/includes/manager-request.php';
 	require_once GACCT_CLUBS_DIR . '/includes/billing.php';
+	require_once GACCT_CLUBS_DIR . '/includes/recap.php';
 	require_once GACCT_CLUBS_DIR . '/includes/console.php';
 	require_once GACCT_CLUBS_DIR . '/includes/account.php';
 	require_once GACCT_CLUBS_DIR . '/includes/cron.php';
