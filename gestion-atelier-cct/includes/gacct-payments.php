@@ -1434,6 +1434,45 @@ function gacct_pay_midnight_purge() {
 		jwcct_log( 'midnight_purge SKIPPED (CCT lies a une commande) : ' . wp_json_encode( $skipped ) );
 		update_option( 'gacct_pay_purge_skipped', array( 'time' => current_time( 'mysql' ), 'items' => $skipped ), false );
 	}
+
+	gacct_pay_controle_dossiers_manquants();
+}
+
+/**
+ * Contrôle quotidien (14/12/2026, incident AR-2026-2802) : commandes actives des
+ * 120 derniers jours dont le dossier ou le créneau référencé n'existe plus.
+ * Chaque commande est signalée une seule fois (gacct_signaler_dossier_manquant).
+ */
+function gacct_pay_controle_dossiers_manquants() {
+	if ( ! function_exists( 'wc_get_orders' ) || ! function_exists( 'gacct_signaler_dossier_manquant' ) ) {
+		return;
+	}
+
+	$statuts = array_diff(
+		array_keys( wc_get_order_statuses() ),
+		array( 'wc-cancelled', 'wc-refunded', 'wc-failed', 'wc-checkout-draft' )
+	);
+
+	$orders = wc_get_orders( array(
+		'limit'        => -1,
+		'status'       => $statuts,
+		'date_created' => '>' . ( time() - 120 * DAY_IN_SECONDS ),
+		'meta_key'     => JWCCT_ORDER_REVISION_ID,
+		'meta_compare' => 'EXISTS',
+	) );
+
+	foreach ( $orders as $order ) {
+		if ( $order->get_meta( '_gacct_dossier_manquant_signale' ) ) {
+			continue;
+		}
+		$manquants = gacct_cct_missing_for_ids(
+			$order->get_meta( JWCCT_ORDER_REVISION_ID ),
+			$order->get_meta( JWCCT_ORDER_OCCUPATION_ID )
+		);
+		if ( $manquants ) {
+			gacct_signaler_dossier_manquant( $order, $manquants, 'controle_quotidien' );
+		}
+	}
 }
 
 /* =============================================================================

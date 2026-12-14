@@ -341,8 +341,138 @@ function jwcct_process_order_link( $order_id ) {
         jwcct_clear_pending_ids( $user_id );
     }
 
+    // Contrôle après coup : la commande doit pointer sur des fiches qui existent.
+    // jwcct_update_cct_item() ne signale pas une fiche absente (incident AR-2026-2802 :
+    // fiche purgée à minuit, commande validée le lendemain matin sur l'ID mort).
+    $manquants = gacct_cct_missing_for_ids( $revision_id, $occupation_id );
+    if ( $manquants ) {
+        gacct_signaler_dossier_manquant( $order, $manquants, 'liaison' );
+    }
+
     // Les modules complètent la liaison (ex. rattachement à une commande groupée).
     do_action( 'gacct_order_linked', $order, (int) $revision_id, (int) $occupation_id );
+}
+
+
+/* =============================================================================
+ *  GARDE « FICHE EXPIRÉE » (14/12/2026, incident AR-2026-2802)
+ *
+ *  La purge de minuit (gacct-payments.php) efface la fiche brouillon d'une
+ *  demande non validée au premier minuit après `unfinished_hours` (6 h), mais
+ *  les IDs en attente restent valables 24 h dans la session WooCommerce
+ *  (JWCCT_PENDING_TTL) et le panier survit. Un client qui revenait le lendemain
+ *  payait donc une commande rattachée à une fiche qui n'existait plus : colis
+ *  reçu, bon imprimé, aucun dossier à l'atelier.
+ *
+ *  - garde au paiement : si la demande en attente a expiré ou si sa fiche a
+ *    disparu, la commande est refusée et le client est renvoyé au formulaire ;
+ *  - contrôle après liaison (jwcct_process_order_link) et contrôle quotidien
+ *    (gacct_pay_midnight_purge) : toute commande active pointant sur une fiche
+ *    absente est signalée à l'atelier, une seule fois par commande.
+ * ============================================================================= */
+
+/**
+ * Fiches CCT absentes parmi celles données.
+ *
+ * @return string[] Libellés des fiches absentes (« dossier 207 », « créneau 208 »).
+ */
+function gacct_cct_missing_for_ids( $revision_id, $occupation_id ) {
+    global $wpdb;
+
+    $manquants = array();
+    $cibles    = array(
+        'dossier' => array( JWCCT_CCT_REVISION, absint( $revision_id ) ),
+        'créneau' => array( JWCCT_CCT_OCCUPATION, absint( $occupation_id ) ),
+    );
+
+    foreach ( $cibles as $libelle => $cible ) {
+        if ( ! $cible[1] ) {
+            continue;
+        }
+        $table  = $wpdb->prefix . 'jet_cct_' . $cible[0];
+        $existe = $wpdb->get_var( $wpdb->prepare( "SELECT _ID FROM {$table} WHERE _ID = %d", $cible[1] ) );
+        if ( ! $existe ) {
+            $manquants[] = $libelle . ' ' . $cible[1];
+        }
+    }
+
+    return $manquants;
+}
+
+/**
+ * Note de commande + e-mail à l'atelier, une seule fois par commande.
+ *
+ * @param WC_Order $order
+ * @param string[] $manquants
+ * @param string   $origine 'liaison' ou 'controle_quotidien'.
+ */
+function gacct_signaler_dossier_manquant( $order, array $manquants, $origine ) {
+    if ( ! $order instanceof WC_Order || ! $manquants || $order->get_meta( '_gacct_dossier_manquant_signale' ) ) {
+        return;
+    }
+
+    $ref   = $order->get_order_number();
+    $liste = implode( ', ', $manquants );
+
+    $order->add_order_note( sprintf( 'ALERTE : cette commande pointe sur une fiche atelier introuvable (%s). Le dossier est à recréer.', $liste ) );
+    $order->update_meta_data( '_gacct_dossier_manquant_signale', current_time( 'mysql' ) );
+    $order->save_meta_data();
+
+    jwcct_log( "dossier manquant ($origine) : commande " . $order->get_id() . " -> $liste" );
+
+    $destinataires = function_exists( 'gacct_pay_admin_emails' ) ? gacct_pay_admin_emails() : array( get_option( 'admin_email' ) );
+    $sujet         = sprintf( 'Commande %s : dossier atelier introuvable', $ref );
+    $corps         = sprintf(
+        "La commande %1\$s (%2\$s) est payée ou en cours, mais sa fiche atelier n'existe pas (%3\$s).\n\n"
+        . "Sans dossier, elle n'apparaît ni dans la console ni au planning, et le scan du bon d'intervention ne mène à rien.\n"
+        . "Le dossier doit être recréé à partir de la commande : %4\$s\n",
+        $ref,
+        $order->get_formatted_billing_full_name(),
+        $liste,
+        $order->get_edit_order_url()
+    );
+
+    foreach ( array_unique( array_filter( $destinataires ) ) as $to ) {
+        wp_mail( $to, $sujet, $corps );
+    }
+}
+
+add_action( 'woocommerce_after_checkout_validation', 'gacct_garde_fiche_expiree', 20, 2 );
+
+/**
+ * Refuse le paiement d'une demande dont la fiche a expiré ou a été effacée.
+ *
+ * Ne bloque que si une demande a bien été saisie (horodatage en attente) :
+ * un panier sans demande reste régi par le comportement habituel.
+ */
+function gacct_garde_fiche_expiree( $data, $errors ) {
+    if ( ! is_user_logged_in() || ! $errors instanceof WP_Error ) {
+        return;
+    }
+
+    list( $revision_id, $occupation_id, $timestamp ) = jwcct_get_pending_ids( get_current_user_id() );
+
+    if ( ! $timestamp ) {
+        return;
+    }
+
+    $expiree = ! $revision_id && ! $occupation_id;
+    if ( ! $expiree && ! gacct_cct_missing_for_ids( $revision_id, $occupation_id ) ) {
+        return;
+    }
+
+    jwcct_log( sprintf( 'garde fiche expiree : user %d, revision %d, occupation %d', get_current_user_id(), $revision_id, $occupation_id ) );
+
+    $url = apply_filters( 'gacct_demande_url', home_url( '/demande-intervention/' ) );
+
+    $errors->add(
+        'gacct_fiche_expiree',
+        sprintf(
+            /* translators: %s: lien vers le formulaire de demande */
+            __( 'Votre demande d’intervention a expiré : elle n’a pas été validée à temps et sa fiche a été supprimée. Merci de la saisir à nouveau, cela ne prend que quelques minutes : %s', 'gestion-atelier-cct' ),
+            '<a href="' . esc_url( $url ) . '">' . esc_html__( 'refaire ma demande', 'gestion-atelier-cct' ) . '</a>'
+        )
+    );
 }
 
 
