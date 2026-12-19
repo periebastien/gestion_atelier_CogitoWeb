@@ -967,23 +967,38 @@ footer .ar-flink.ar-flink-tel:hover {
 	white-space: nowrap;
 }
 
-/* ── Barre univers Plaine Altitude (19/12/2026) ────────────────────────────
-   Liens « Boutique » et « École de parapente », comme la barre haute du
-   nouveau site de l'école. Markup : inc/barre-univers.php. Ordinateur : barre
-   grise au-dessus du header, alignée à droite, filets entre les liens.
-   Mobile (≤1024) : rangée compacte en fin de liste du tiroir (le tiroir tient
-   tout juste sur un iPhone SE : une seule ligne, pas de pavé).
-   ────────────────────────────────────────────────────────────────────────── */
+/* ══════════════════════════════════════════════════════════════════════════
+   En-tête calé sur la boutique Plaine Altitude (19/12/2026, Bastien)
+   ──────────────────────────────────────────────────────────────────────────
+   Mêmes mesures que la boutique (boutique.cogitoweb.net/pages/accueil.html) :
+   barre haute de 42 px (#f8fafb, liens 14 px gras 600 séparés par un filet,
+   téléphone en turquoise foncé 700), barre principale de 80 px, logo dans un
+   écusson noir de 136 × 152 px qui pend du haut de page.
+   Différence voulue : la largeur. La boutique s'aligne sur SON contenu
+   (1808 px) ; ici les deux barres s'alignent sur le contenu du site, les
+   conteneurs Elementor de 1140 px (mesuré sur l'accueil, Tarifs, Contrôles).
+   Le menu garde ses pastilles turquoise.
+   Markup de la barre : inc/barre-univers.php ; logo blanc : inc/ecusson-logo.php.
+   ══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+	--ar-contenu: 1140px;   /* largeur des conteneurs Elementor du site */
+	--ar-barre-h: 42px;     /* barre haute, comme la boutique */
+	--ar-ecusson-l: 136px;  /* écusson de la boutique : 136 × 152 */
+	--ar-ecusson-h: 152px;
+}
+
+/* ── Barre haute ───────────────────────────────────────────────────────── */
 .ar-univers {
-	background: #f3f5f8;
+	background: #f8fafb;
 	border-bottom: 1px solid rgba(0, 0, 0, 0.06);
 }
 .ar-univers-in {
 	display: flex;
 	align-items: stretch;
 	justify-content: flex-end;
-	width: calc(100% - 40px);
-	height: 36px;
+	width: min(var(--ar-contenu), calc(100% - 40px));
+	height: var(--ar-barre-h);
 	margin: 0 auto;
 }
 .ar-univers a,
@@ -1001,7 +1016,7 @@ footer .ar-flink.ar-flink-tel:hover {
 	transition: color 0.15s ease;
 }
 .ar-univers a {
-	padding: 0 16px;
+	padding: 0 18px;
 }
 .ar-univers a:last-child {
 	padding-right: 0;
@@ -1011,7 +1026,7 @@ footer .ar-flink.ar-flink-tel:hover {
 	position: absolute;
 	left: 0;
 	top: 50%;
-	height: 16px;
+	height: 18px;
 	transform: translateY(-50%);
 	border-left: 1px solid rgba(41, 39, 40, 0.16);
 }
@@ -1019,7 +1034,7 @@ footer .ar-flink.ar-flink-tel:hover {
 .ar-univers a:focus-visible,
 .ar-univers-mob a:hover,
 .ar-univers-mob a:focus-visible {
-	color: #1a1a1a;
+	color: #292728;
 }
 .ar-univers svg,
 .ar-univers-mob svg {
@@ -1030,63 +1045,36 @@ footer .ar-flink.ar-flink-tel:hover {
 	opacity: 0.75;
 	fill: none !important;
 }
-.ar-univers a:hover svg,
-.ar-univers-mob a:hover svg {
-	color: var(--gacct-accent, #20c4c3);
+.ar-univers a.ar-univers-tel,
+.ar-univers a.ar-univers-tel:hover {
+	color: #0b7a79;
+	font-weight: 700;
+}
+.ar-univers a.ar-univers-tel svg {
 	opacity: 1;
 }
-.ar-univers-nom {
-	display: inline-flex;
-	align-items: center;
-	padding-right: 16px;
-	font-size: 14px;
-	color: #777;
+.ar-univers .ar-univers-nom {
+	display: none; /* la boutique n'a pas de mention : la mention reste dans le tiroir mobile */
 }
 
-@media (max-width: 1024px) {
-	.ar-univers {
+/* ── Barre principale et barre fixe : largeur du contenu ───────────────── */
+@media (min-width: 1025px) {
+	.ar-hdr .ar-hdr-in,
+	.ar-fp-wrap .ar-fp {
+		width: min(var(--ar-contenu), calc(100% - 40px));
+	}
+	/* Le téléphone est monté dans la barre haute ; il reste dans la barre
+	   fixe du défilement, où la barre haute n'est plus visible. */
+	.ar-hdr .ar-hdr-tel.elementor-widget {
 		display: none;
 	}
 }
 
-.ar-univers-mob {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 6px 18px;
-	padding: 14px 0 2px;
-}
-.ar-univers-mob .ar-univers-nom {
-	flex-basis: 100%;
-	padding: 0;
-	font-size: 14px;
-}
-.ar-univers-mob a {
-	font-size: 15px;
-	padding: 6px 0;
-}
-/* Écran bas (iPhone SE, 667 px) : le tiroir tenait tout juste, la rangée
-   passe sur une seule ligne, sans la mention. */
-@media (max-width: 1024px) and (max-height: 720px) {
-	.ar-univers-mob {
-		padding-top: 6px;
-	}
-	.ar-univers-mob .ar-univers-nom {
-		display: none;
-	}
-}
-
-/* ── Écusson noir du logo (19/12/2026) ─────────────────────────────────────
-   Comme la boutique et le nouveau site de l'école : onglet sombre dégradé
-   qui pend du haut de page (par-dessus la barre univers), coins bas arrondis,
-   logo en blanc (image ajoutée par inc/ecusson-logo.php).
-   Le fond est un ::before du lien, posé DERRIÈRE le logo et hors du flux :
-   la largeur du widget ne change pas, la nav ne bouge pas d'un pixel (à
-   1025 px il ne reste que 10 px entre le logo et « Contrôles »).
-   Le widget est étiré sur la hauteur de la barre pour que le haut de
-   l'écusson se cale sur le haut de page quelle que soit la taille du logo.
-   Barre fixe du scroll (.ar-fp-wrap) et pilule mobile : logo d'origine,
-   sans écusson (fonds clairs).
+/* ── Écusson noir du logo ──────────────────────────────────────────────────
+   Le fond est un ::before du lien, derrière le logo : il part du haut de page
+   (barre haute + padding de 14 px de .ar-hdr-in) et déborde sous la barre
+   jusqu'à 152 px, comme la boutique. Barre fixe du scroll et pilule mobile :
+   logo d'origine, sans écusson (fonds clairs).
    ────────────────────────────────────────────────────────────────────────── */
 .ar-hdr .ar-brand .ar-logo-blanc,
 .ar-hdr .ar-brand img:not(.ar-logo-blanc) {
@@ -1108,17 +1096,18 @@ footer .ar-flink.ar-flink-tel:hover {
 	isolation: isolate;
 	display: inline-flex;
 	align-items: center;
+	justify-content: center;
 	height: 100%;
 }
 .ar-hdr .ar-brand a::before {
 	content: "";
 	position: absolute;
 	z-index: -1;
-	top: calc(-1 * var(--ar-ec-haut, 51px)); /* barre univers (37) + padding de .ar-hdr-in (14) */
-	bottom: calc(-1 * var(--ar-ec-bas, 42px)); /* padding (14) + débord sous la barre (28) */
-	left: -12px;
-	right: -12px;
-	border-radius: 0 0 14px 14px;
+	top: calc(-1 * var(--ar-ec-haut, 0px));
+	bottom: calc(-1 * var(--ar-ec-bas, 18px));
+	left: -10px;
+	right: -10px;
+	border-radius: 0 0 12px 12px;
 	background: linear-gradient(180deg, #3a3738 0%, #292728 100%);
 	box-shadow: 0 14px 30px rgba(41, 39, 40, 0.22);
 }
@@ -1129,36 +1118,28 @@ footer .ar-flink.ar-flink-tel:hover {
 	outline: 2px solid var(--gacct-accent, #20c4c3);
 	outline-offset: 2px;
 }
-@media (min-width: 1025px) and (max-width: 1366px) {
-	.ar-hdr .ar-brand img {
-		height: 44px; /* 38 px sans écusson : il reste de la marge avant la nav */
-	}
-	.ar-hdr .ar-brand {
-		--ar-ec-bas: 38px;
-	}
-}
-@media (min-width: 1025px) and (max-width: 1150px) {
-	.ar-hdr .ar-brand img {
-		height: 28px; /* inchangé : 10 px seulement avant la nav à 1025 px */
-	}
-	.ar-hdr .ar-brand {
-		--ar-ec-bas: 30px;
+@media (min-width: 1025px) {
+	/* Le lien prend la largeur de l'écusson : la nav démarre après lui,
+	   comme dans la boutique. Hauteur : 152 = 42 (barre haute) + 14 + 52
+	   (lien) + 44 de débord. */
+	.ar-hdr .ar-brand a {
+		width: var(--ar-ecusson-l);
 	}
 	.ar-hdr .ar-brand a::before {
-		left: -9px;
-		right: -9px;
-		border-radius: 0 0 11px 11px;
+		top: calc(-1 * (var(--ar-barre-h) + 1px + 14px));
+		bottom: auto;
+		left: 0;
+		right: 0;
+		height: var(--ar-ecusson-h);
+		border-radius: 0 0 14px 14px;
+	}
+	.ar-hdr .ar-brand img {
+		height: 52px;
 	}
 }
 @media (max-width: 1024px) {
-	.ar-hdr .ar-brand {
-		--ar-ec-haut: 0px; /* pas de barre univers : l'écusson part du haut de la barre */
-		--ar-ec-bas: 18px;
-	}
-	.ar-hdr .ar-brand a::before {
-		left: -10px;
-		right: -10px;
-		border-radius: 0 0 12px 12px;
+	.ar-univers {
+		display: none;
 	}
 	/* Au défilement (barre masquée puis pilule givrée) : logo d'origine. */
 	.ar-hdr.ar-mob-past .ar-brand a::before {
@@ -1169,5 +1150,88 @@ footer .ar-flink.ar-flink-tel:hover {
 	}
 	.ar-hdr.ar-mob-past .ar-brand img:not(.ar-logo-blanc) {
 		display: block;
+	}
+}
+
+/* ── Tiroir mobile : liens Plaine Altitude en fin de liste ─────────────── */
+.ar-univers-mob {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 18px;
+	padding: 14px 0 2px;
+}
+.ar-univers-mob .ar-univers-nom {
+	flex-basis: 100%;
+	font-size: 14px;
+	color: #777;
+}
+.ar-univers-mob a {
+	font-size: 15px;
+	padding: 6px 0;
+}
+.ar-univers-mob a.ar-univers-tel {
+	display: none; /* le téléphone a déjà son bouton dans la barre mobile */
+}
+/* Écran bas (iPhone SE, 667 px) : une seule ligne, sans la mention. */
+@media (max-width: 1024px) and (max-height: 720px) {
+	.ar-univers-mob {
+		padding-top: 6px;
+	}
+	.ar-univers-mob .ar-univers-nom {
+		display: none;
+	}
+}
+
+/* Sur 1140 px, la place est celle du palier « ≤1366 » d'avant : menu resserré
+   et « Mon compte » en icône seule, à toutes les largeurs d'ordinateur
+   (sinon « Contact » passait sous les boutons au-dessus de 1366 px). */
+@media (min-width: 1367px) {
+	.ar-mnav .elementor-nav-menu--main .elementor-nav-menu,
+	.ar-mnav .elementor-nav-menu--main .elementor-nav-menu > li {
+		gap: 11px;
+	}
+	.ar-hdr .ar-hdr-in,
+	.ar-fp-wrap .ar-fp {
+		gap: 20px;
+	}
+}
+@media (min-width: 1501px) {
+	.ar-hdr-tel .elementor-icon-list-text,
+	.ar-hdr-account.ar-btn-swap .elementor-button-text {
+		display: none;
+	}
+	.ar-hdr .ar-hdr-account.elementor-widget.elementor-widget-button .elementor-button,
+	.ar-fp .ar-hdr-account.elementor-widget.elementor-widget-button .elementor-button {
+		padding: 10px 12px;
+	}
+	.ar-hdr-account .elementor-button-icon {
+		margin: 0;
+	}
+	.ar-hdr-tel .elementor-icon-list-item > a {
+		gap: 0;
+	}
+}
+/* 1025-1150 : écusson réduit (100 px), sinon il mord sur le menu. */
+@media (min-width: 1025px) and (max-width: 1150px) {
+	:root {
+		--ar-ecusson-l: 100px;
+		--ar-ecusson-h: 128px;
+	}
+	.ar-hdr .ar-brand img {
+		height: 34px;
+	}
+	.ar-hdr .ar-brand a::before {
+		border-radius: 0 0 12px 12px;
+	}
+}
+/* 1025-1100 : encore un cran (à 1025 px il ne restait que 2 px avant les boutons). */
+@media (min-width: 1025px) and (max-width: 1100px) {
+	:root {
+		--ar-ecusson-l: 86px;
+		--ar-ecusson-h: 120px;
+	}
+	.ar-hdr .ar-brand img {
+		height: 30px;
 	}
 }
