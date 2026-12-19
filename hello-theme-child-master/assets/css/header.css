@@ -1413,3 +1413,21 @@ footer .ar-flink.ar-flink-tel:hover {
 		--ar-fil-y: -6px;
 	}
 }
+
+/* ── Fil d'Ariane au téléphone et hero plein écran (19/12/2026, Bastien) ───
+   Le hero mobile partage son espace libre en trois parts égales, dont une
+   au-dessus du sur-titre (lisibilite.css, « Hero mobile plein écran »). Avec
+   le fil d'Ariane revenu au-dessus, cette part creusait 37 à 88 px selon la
+   page entre le fil et le sur-titre. Sur les pages qui ont un fil : plus de
+   part au-dessus du sur-titre (≈ 36 px du fil, comme la boutique), l'espace
+   libre se partage entre les deux parts restantes, et la hauteur minimale
+   retire la place prise par le fil (32 px) pour que la photo démarre
+   toujours au bas de l'écran. */
+@media (max-width: 767px) {
+	body:not(.page-id-1274):has(.ar-breadcrumb) .ar-hero-txt > :first-child {
+		margin-top: 0 !important;
+	}
+	body:not(.page-id-1274):has(.ar-breadcrumb) .e-con.ar-hero-txt {
+		min-height: calc(100svh - 117px);
+	}
+}
