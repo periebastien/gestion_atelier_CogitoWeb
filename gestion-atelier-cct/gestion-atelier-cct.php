@@ -74,6 +74,7 @@ require_once __DIR__ . '/includes/gacct-client-tables.php';
 require_once __DIR__ . '/includes/gacct-regions.php';
 require_once __DIR__ . '/includes/gacct-analytics.php'; // GTM + dataLayer (11/09/2026)
 require_once __DIR__ . '/includes/gacct-client-badge.php'; // nouveau / fidele dans les commandes (13/09/2026)
+require_once __DIR__ . '/includes/gacct-orders-paiement-filtre.php'; // filtres moyen de paiement et type de carte dans les commandes (19/12/2026)
 require_once __DIR__ . '/includes/gacct-relance.php'; // relance mesuree apres annulation faute de paiement (13/09/2026)
 require_once __DIR__ . '/includes/gacct-reparation.php'; // detail et pieces jointes des demandes de devis de reparation (21/11/2026)
 require_once __DIR__ . '/includes/gacct-operator/gacct-operator.php';
