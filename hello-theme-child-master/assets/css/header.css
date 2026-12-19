@@ -1075,3 +1075,99 @@ footer .ar-flink.ar-flink-tel:hover {
 		display: none;
 	}
 }
+
+/* ── Écusson noir du logo (19/12/2026) ─────────────────────────────────────
+   Comme la boutique et le nouveau site de l'école : onglet sombre dégradé
+   qui pend du haut de page (par-dessus la barre univers), coins bas arrondis,
+   logo en blanc (image ajoutée par inc/ecusson-logo.php).
+   Le fond est un ::before du lien, posé DERRIÈRE le logo et hors du flux :
+   la largeur du widget ne change pas, la nav ne bouge pas d'un pixel (à
+   1025 px il ne reste que 10 px entre le logo et « Contrôles »).
+   Le widget est étiré sur la hauteur de la barre pour que le haut de
+   l'écusson se cale sur le haut de page quelle que soit la taille du logo.
+   Barre fixe du scroll (.ar-fp-wrap) et pilule mobile : logo d'origine,
+   sans écusson (fonds clairs).
+   ────────────────────────────────────────────────────────────────────────── */
+.ar-hdr .ar-brand .ar-logo-blanc,
+.ar-hdr .ar-brand img:not(.ar-logo-blanc) {
+	display: none;
+}
+.ar-hdr .ar-brand img.ar-logo-blanc {
+	display: block;
+}
+.ar-fp-wrap .ar-brand img.ar-logo-blanc {
+	display: none;
+}
+.ar-hdr .ar-brand.elementor-widget {
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+}
+.ar-hdr .ar-brand a {
+	position: relative;
+	isolation: isolate;
+	display: inline-flex;
+	align-items: center;
+	height: 100%;
+}
+.ar-hdr .ar-brand a::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	top: calc(-1 * var(--ar-ec-haut, 51px)); /* barre univers (37) + padding de .ar-hdr-in (14) */
+	bottom: calc(-1 * var(--ar-ec-bas, 42px)); /* padding (14) + débord sous la barre (28) */
+	left: -12px;
+	right: -12px;
+	border-radius: 0 0 14px 14px;
+	background: linear-gradient(180deg, #3a3738 0%, #292728 100%);
+	box-shadow: 0 14px 30px rgba(41, 39, 40, 0.22);
+}
+.ar-hdr .ar-brand a:focus-visible {
+	outline: none;
+}
+.ar-hdr .ar-brand a:focus-visible::before {
+	outline: 2px solid var(--gacct-accent, #20c4c3);
+	outline-offset: 2px;
+}
+@media (min-width: 1025px) and (max-width: 1366px) {
+	.ar-hdr .ar-brand img {
+		height: 44px; /* 38 px sans écusson : il reste de la marge avant la nav */
+	}
+	.ar-hdr .ar-brand {
+		--ar-ec-bas: 38px;
+	}
+}
+@media (min-width: 1025px) and (max-width: 1150px) {
+	.ar-hdr .ar-brand img {
+		height: 28px; /* inchangé : 10 px seulement avant la nav à 1025 px */
+	}
+	.ar-hdr .ar-brand {
+		--ar-ec-bas: 30px;
+	}
+	.ar-hdr .ar-brand a::before {
+		left: -9px;
+		right: -9px;
+		border-radius: 0 0 11px 11px;
+	}
+}
+@media (max-width: 1024px) {
+	.ar-hdr .ar-brand {
+		--ar-ec-haut: 0px; /* pas de barre univers : l'écusson part du haut de la barre */
+		--ar-ec-bas: 18px;
+	}
+	.ar-hdr .ar-brand a::before {
+		left: -10px;
+		right: -10px;
+		border-radius: 0 0 12px 12px;
+	}
+	/* Au défilement (barre masquée puis pilule givrée) : logo d'origine. */
+	.ar-hdr.ar-mob-past .ar-brand a::before {
+		content: none;
+	}
+	.ar-hdr.ar-mob-past .ar-brand img.ar-logo-blanc {
+		display: none;
+	}
+	.ar-hdr.ar-mob-past .ar-brand img:not(.ar-logo-blanc) {
+		display: block;
+	}
+}
