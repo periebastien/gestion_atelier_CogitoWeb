@@ -966,3 +966,112 @@ footer .ar-flink.ar-flink-tel:hover {
 	text-transform: uppercase;
 	white-space: nowrap;
 }
+
+/* ── Barre univers Plaine Altitude (19/12/2026) ────────────────────────────
+   Liens « Boutique » et « École de parapente », comme la barre haute du
+   nouveau site de l'école. Markup : inc/barre-univers.php. Ordinateur : barre
+   grise au-dessus du header, alignée à droite, filets entre les liens.
+   Mobile (≤1024) : rangée compacte en fin de liste du tiroir (le tiroir tient
+   tout juste sur un iPhone SE : une seule ligne, pas de pavé).
+   ────────────────────────────────────────────────────────────────────────── */
+.ar-univers {
+	background: #f3f5f8;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+.ar-univers-in {
+	display: flex;
+	align-items: stretch;
+	justify-content: flex-end;
+	width: calc(100% - 40px);
+	height: 36px;
+	margin: 0 auto;
+}
+.ar-univers a,
+.ar-univers-mob a {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 7px;
+	white-space: nowrap;
+	text-decoration: none;
+	font-weight: 600;
+	font-size: 14px;
+	line-height: 1;
+	color: #4a4748;
+	transition: color 0.15s ease;
+}
+.ar-univers a {
+	padding: 0 16px;
+}
+.ar-univers a:last-child {
+	padding-right: 0;
+}
+.ar-univers a + a::before {
+	content: "";
+	position: absolute;
+	left: 0;
+	top: 50%;
+	height: 16px;
+	transform: translateY(-50%);
+	border-left: 1px solid rgba(41, 39, 40, 0.16);
+}
+.ar-univers a:hover,
+.ar-univers a:focus-visible,
+.ar-univers-mob a:hover,
+.ar-univers-mob a:focus-visible {
+	color: #1a1a1a;
+}
+.ar-univers svg,
+.ar-univers-mob svg {
+	display: block;
+	flex: none;
+	width: 15px;
+	height: 15px;
+	opacity: 0.75;
+	fill: none !important;
+}
+.ar-univers a:hover svg,
+.ar-univers-mob a:hover svg {
+	color: var(--gacct-accent, #20c4c3);
+	opacity: 1;
+}
+.ar-univers-nom {
+	display: inline-flex;
+	align-items: center;
+	padding-right: 16px;
+	font-size: 14px;
+	color: #777;
+}
+
+@media (max-width: 1024px) {
+	.ar-univers {
+		display: none;
+	}
+}
+
+.ar-univers-mob {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 18px;
+	padding: 14px 0 2px;
+}
+.ar-univers-mob .ar-univers-nom {
+	flex-basis: 100%;
+	padding: 0;
+	font-size: 14px;
+}
+.ar-univers-mob a {
+	font-size: 15px;
+	padding: 6px 0;
+}
+/* Écran bas (iPhone SE, 667 px) : le tiroir tenait tout juste, la rangée
+   passe sur une seule ligne, sans la mention. */
+@media (max-width: 1024px) and (max-height: 720px) {
+	.ar-univers-mob {
+		padding-top: 6px;
+	}
+	.ar-univers-mob .ar-univers-nom {
+		display: none;
+	}
+}

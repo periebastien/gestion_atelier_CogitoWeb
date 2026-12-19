@@ -194,3 +194,5 @@ add_action( 'wp_enqueue_scripts', function () {
 
 require get_stylesheet_directory() . '/inc/shop-cart.php';
 require get_stylesheet_directory() . '/inc/shop-checkout.php';
+
+require get_stylesheet_directory() . '/inc/barre-univers.php';
