@@ -197,3 +197,4 @@ require get_stylesheet_directory() . '/inc/shop-checkout.php';
 
 require get_stylesheet_directory() . '/inc/barre-univers.php';
 require get_stylesheet_directory() . '/inc/ecusson-logo.php';
+require get_stylesheet_directory() . '/inc/icone-compte.php';
